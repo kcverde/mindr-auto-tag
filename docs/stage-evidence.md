@@ -20,22 +20,22 @@ Stage status is authoritative only in [`OBSIDIAN_PLUGIN_IMPLEMENTATION_PLAN.md`]
 ## Stage 3 — Obsidian adapters
 
 - Adapter tests cover authoritative editor/Vault reads, fail-closed frontmatter and metadata handling, exact revisions, bounded deterministic vocabulary, serialized final freshness checks, synchronous `processFrontMatter`, semantic preservation, and no-op/stale zero-write paths.
-- Real Properties/body-preservation evidence remains part of Stage 9.
+- Real Properties/body-preservation evidence was deferred at this gate and passed in the final Stage 9 owner attestation below.
 
 ## Stage 4 — provider boundary
 
 - Fake-transport tests cover the fixed Responses API request, low reasoning, `store: false`, strict schema/instructions, one call/no retries, timeout, UTF-8 response bound, status mapping, unload, and privacy-safe logging.
-- No real-key provider request has been performed.
+- No real-key provider request had been performed at the Stage 4 gate; real-provider acceptance later passed under Stage 9 below.
 
 ## Stage 5 — shared pipeline and command
 
 - Application tests cover manual restriction bypass, approved request fields, validation, fresh read, no-op, stale/edit/rename/delete/unload safety, write failure, and newest-manual ordering.
-- Real command/provider/native-search evidence remains part of Stage 9.
+- Real command/provider/native-search evidence was deferred at this gate and passed in the final Stage 9 owner attestation below.
 
 ## Stage 6 — automatic coordinator
 
 - Deterministic fake-timer tests cover no startup work, 2,999/3,000 ms, duplicate coalescing, changed-body debounce, unchanged-body no-retry, A→B/A→B→A, metadata ordering, own-write plus user edit, manual/settings/lifecycle invalidation, and session-only state.
-- Real Obsidian request count and event ordering remain part of Stage 9.
+- Real Obsidian request count and event ordering were deferred at this gate and passed in the final Stage 9 owner attestation below.
 
 ## Stage 7 — lifecycle and UI
 
@@ -73,6 +73,15 @@ Stage status is authoritative only in [`OBSIDIAN_PLUGIN_IMPLEMENTATION_PLAN.md`]
 - Built `main.js` is 23,752 bytes, has no source-map marker, and requires only `obsidian`.
 - Fresh-context cleanup review found no remaining blocker after the mixed inline-tag writer fix and release-checklist correction.
 
-### Manual evidence still required
+### Manual acceptance
 
-No real OpenAI request, release-asset vault install, Properties/native search check, real event/Sync ordering trace, latency observation, Obsidian 1.5.7/latest comparison, mobile emulation, or physical mobile test has been performed. `docs/manual-acceptance.md` remains unchecked and release is not authorized.
+- Owner attestation dated 2026-07-31 records the complete `manual-acceptance.md` checklist as passed using candidate `0.1.0` assets in a disposable vault and disposable restricted OpenAI account.
+- AC1–AC11 passed, including Properties, semantic preservation, native tag search, provider failures, stale delayed responses, own-write handling, exclusions, request privacy, and sanitized logs/notices.
+- Real request shape/count/bounds, approximately three-second debounce, usually-within-six-second success, lifecycle/settings races, and no-startup behavior passed.
+- Obsidian 1.5.7, latest stable 1.13.4, desktop mobile emulation, physical iOS, and physical Android passed. Specific physical device/OS versions were not retained; the owner attests both platforms completed the required flows.
+- The owner acknowledged the accepted public-API final-check/`processFrontMatter` micro-race and approved release.
+- Sensitive captures, note contents, and credentials were not committed; the checklist itself is the durable owner-attestation record.
+
+### Result
+
+All Stage 9 automated and manual gates have evidence. Independent source/bundle review is clean, and version `0.1.0` is approved for an exact-version GitHub tag and release.

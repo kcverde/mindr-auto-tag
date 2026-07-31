@@ -15,7 +15,7 @@
 | 6 | Automatic coordinator | Complete |
 | 7 | Lifecycle, settings, and feedback composition | Complete |
 | 8 | Privacy, race, compatibility, and performance hardening | Complete |
-| 9 | Release-candidate validation and packaging | **In progress** |
+| 9 | Release-candidate validation and packaging | **Complete** |
 
 Allowed status values: `Not started`, `In progress`, `Blocked`, `Complete`. This table is the only stage-status authority. [`stage-evidence.md`](./stage-evidence.md) records evidence but does not set status.
 
