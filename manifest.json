@@ -1,0 +1,9 @@
+{
+  "id": "mindr-auto-tag",
+  "name": "Mindr Auto Tag",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.7",
+  "description": "Automatically adds useful AI-generated tags to untagged Markdown notes.",
+  "author": "Kevin Verde",
+  "isDesktopOnly": false
+}

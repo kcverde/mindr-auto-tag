@@ -1,0 +1,47 @@
+import { PluginSettingTab, Setting, type App, type Plugin } from 'obsidian';
+import type { AutoTagCoordinator } from '../application/auto-tag-coordinator';
+import { parseListSetting } from '../domain/settings';
+import type { SettingsStore } from './settings-store';
+
+export class MindrSettingsTab extends PluginSettingTab {
+  constructor(app: App, plugin: Plugin, private readonly store: SettingsStore, private readonly coordinator: AutoTagCoordinator) {
+    super(app, plugin);
+  }
+
+  display(): void {
+    this.containerEl.empty();
+    const settings = this.store.get();
+    new Setting(this.containerEl)
+      .setName('API key')
+      .setDesc(`OpenAI receives the note title, body, assigned tags, starter tags, and bounded vault tag vocabulary outside your vault. The key is stored locally without plugin encryption and may be copied when ${this.app.vault.configDir} is synchronized. Mindr has no telemetry.`)
+      .addText((text) => text
+        .setValue(settings.apiKey)
+        .setPlaceholder('API key')
+        .onChange(async (value) => {
+          await this.store.update({ apiKey: value });
+          this.coordinator.settingsChanged();
+        })
+        .inputEl.setAttr('type', 'password'));
+    new Setting(this.containerEl)
+      .setName('Automatic tagging')
+      .setDesc('Tag eligible notes after three seconds of inactivity.')
+      .addToggle((toggle) => toggle.setValue(settings.automaticTagging).onChange(async (value) => {
+        await this.store.update({ automaticTagging: value });
+        this.coordinator.settingsChanged();
+      }));
+    new Setting(this.containerEl)
+      .setName('Starter tags')
+      .setDesc('Comma- or line-separated preferred tags.')
+      .addTextArea((text) => text.setValue(settings.starterTags.join(', ')).onChange(async (value) => {
+        await this.store.update({ starterTags: parseListSetting(value) });
+        this.coordinator.settingsChanged();
+      }));
+    new Setting(this.containerEl)
+      .setName('Excluded folders')
+      .setDesc('Comma- or line-separated vault-relative folders and descendants.')
+      .addTextArea((text) => text.setValue(settings.excludedFolders.join(', ')).onChange(async (value) => {
+        await this.store.update({ excludedFolders: parseListSetting(value) });
+        this.coordinator.settingsChanged();
+      }));
+  }
+}

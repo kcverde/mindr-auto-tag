@@ -1,0 +1,79 @@
+# Mindr Auto Tag decisions
+
+These decisions close Stage 0 of [`OBSIDIAN_PLUGIN_IMPLEMENTATION_PLAN.md`](./OBSIDIAN_PLUGIN_IMPLEMENTATION_PLAN.md). Product behavior remains governed by [`OBSIDIAN_PLUGIN_SPEC.md`](./OBSIDIAN_PLUGIN_SPEC.md).
+
+## D-001 — Fixed provider contract
+
+- **Provider:** OpenAI.
+- **Endpoint:** `POST https://api.openai.com/v1/responses`.
+- **Model:** `gpt-5.6-luna`.
+- **Reasoning:** standard mode with `reasoning.effort: "low"`.
+- **Authentication:** `Authorization: Bearer <API key>`.
+- **Retention control:** send `store: false`.
+- **Structured output:** Responses API `text.format` with strict JSON Schema named `mindr_tags`:
+  - object;
+  - exactly one required property, `tags`;
+  - `tags` is an array of one to three strings;
+  - no additional properties.
+- **Output budget:** `max_output_tokens: 1024`.
+- **Logical timeout:** 30 seconds. `requestUrl` does not expose verified cancellation, so timeout invalidates the request generation; any late result is discarded without write, retry, raw logging, or feedback.
+- **Maximum accepted HTTP response text:** 256 KiB. Larger responses are invalid output.
+- **Request instruction contract:** return one to three subject tags; prefer current-vault tags and starter tags; create a new tag only if neither vocabulary fits; use concise lowercase singular terms; avoid case-only duplicates and `note`, `document`, `misc`, or `other`; never tag formatting or writing style.
+- **Status mapping:**
+  - missing key → `missing-credential` before transport;
+  - 401/403 → `invalid-credential`;
+  - 429 → `rate-limit`;
+  - other non-2xx → `provider-failure`;
+  - logical timeout → `timeout`;
+  - rejected request/transport failure → `network-failure`;
+  - incomplete/refusal/malformed/oversized response → `invalid-output`.
+- **Retries:** none.
+- **Provider documentation:** <https://developers.openai.com/api/docs/models/gpt-5.6-luna> and <https://developers.openai.com/api/docs/guides/structured-outputs>.
+
+## D-002 — Release identity and command label
+
+- Plugin ID: `mindr-auto-tag`.
+- Display name: `Mindr Auto Tag`.
+- Initial version: `0.1.0`.
+- Author: `Kevin Verde`.
+- License: MIT.
+- Author URL: omitted.
+- Repository URL: <https://github.com/kcverde/mindr-auto-tag>.
+- Stable command ID: `tag-current-note`.
+- Registered command name: `Tag current note`.
+- Expected palette label: `Mindr Auto Tag: Tag current note` because Obsidian prefixes commands with the plugin display name. This is the approved interpretation of the specification's `Mindr: Tag current note` heading.
+
+## D-003 — Credential storage
+
+Follow the specification exactly:
+
+- Store the raw API key in local plugin data through `loadData`/`saveData`.
+- Mask the setting input.
+- Explain beside the field and in the README that the plugin does not encrypt the key and `.obsidian` synchronization may copy it to other devices.
+- Do not use `SecretStorage` unless the product specification is deliberately revised.
+
+## D-004 — Ambiguity package
+
+The owner approved all recommended rules from the implementation plan:
+
+1. Manual tagging requires an active readable Markdown file and key, but bypasses automatic enablement, excluded folders, minimum length, existing-tag eligibility, debounce, and the automatic-attempt ledger.
+2. Automatic mode skips any note with a native frontmatter or inline tag.
+3. Malformed frontmatter or unsafe `tags` values fail closed with no request/write.
+4. Absent, `null`, blank scalar, and empty-list `tags` values are empty. Nonblank string or valid string-list values are tagged. Mapping, numeric, or mixed values are invalid.
+5. Generated tags use Unicode NFC, trim, one optional leading-`#` removal, lowercase, and case-insensitive deduplication. Invalid syntax is rejected rather than repaired; code does not singularize linguistically.
+6. One invalid candidate rejects the whole provider response.
+7. A manual result containing only existing tags is a no-op with `No new tags to add.` and no frontmatter rewrite.
+8. Provider title is `TFile.basename`, never the path.
+9. Vault vocabulary is at most 200 unique tags, ordered by descending frequency then case-insensitive lexical order, and bounded to 4,000 total UTF-16 code units. Only tag strings are sent.
+10. Excluded folders are normalized vault-relative paths matched by segment. Absolute and parent-traversal entries are ignored. Defaults are `Templates` and `.trash`; no private API discovery.
+11. A manual invocation cancels pending automatic work and supersedes older in-flight work for the file. Only the newest current result may write.
+12. Staleness compares file identity/path, title, and full raw content. Automatic attempt deduplication compares body without frontmatter. Title/frontmatter-only changes may invalidate a result but do not authorize an unchanged-body retry.
+13. Inline-tag eligibility is fail-closed while note metadata is unavailable or stale; the note is reconsidered on the matching metadata-cache change without treating that as a body change or duplicate attempt.
+
+## D-005 — Stale-write feasibility
+
+The owner approved the public-API interpretation and residual risk:
+
+- A response is considered applied beginning at the final fresh full-snapshot check and synchronous initiation of `FileManager.processFrontMatter`.
+- The implementation must serialize applies per file, perform an uncached/current-editor read immediately before initiation, check lifecycle/request generations, and re-decode/merge current tags inside the synchronous frontmatter callback.
+- Obsidian exposes no public compare-and-swap joining body comparison to `processFrontMatter`. An external or sync edit in that narrow interval is an accepted residual micro-race and must remain documented.

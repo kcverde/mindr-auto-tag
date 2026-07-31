@@ -1,0 +1,10 @@
+node_modules/
+main.js
+coverage/
+dist/
+*.log
+.DS_Store
+.pi-subagents/
+.vault/
+test-vault/
+data.json

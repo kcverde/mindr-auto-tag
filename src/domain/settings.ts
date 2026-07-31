@@ -1,0 +1,65 @@
+import { DEFAULT_EXCLUDED_FOLDERS, STARTER_TAGS } from '../constants';
+
+export interface MindrSettings {
+  readonly apiKey: string;
+  readonly automaticTagging: boolean;
+  readonly starterTags: readonly string[];
+  readonly excludedFolders: readonly string[];
+}
+
+export const DEFAULT_SETTINGS: MindrSettings = {
+  apiKey: '',
+  automaticTagging: true,
+  starterTags: [...STARTER_TAGS],
+  excludedFolders: [...DEFAULT_EXCLUDED_FOLDERS],
+};
+
+function strings(value: unknown): readonly string[] | undefined {
+  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) return undefined;
+  return value;
+}
+
+export function normalizeExcludedFolder(value: string): string | undefined {
+  const normalized = value.trim().replaceAll('\\', '/').replace(/^\.\//, '').replace(/\/+$/g, '');
+  if (!normalized || normalized.startsWith('/') || /^[A-Za-z]:\//.test(normalized)) return undefined;
+  if (normalized.split('/').some((part) => part === '..' || part === '')) return undefined;
+  return normalized;
+}
+
+export function normalizeExcludedFolders(values: readonly string[]): readonly string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const value of values) {
+    const normalized = normalizeExcludedFolder(value);
+    if (normalized !== undefined && !seen.has(normalized.toLowerCase())) {
+      seen.add(normalized.toLowerCase());
+      result.push(normalized);
+    }
+  }
+  return result;
+}
+
+export function parseListSetting(value: string): readonly string[] {
+  return value.split(/[,\n]/u).map((item) => item.trim()).filter(Boolean);
+}
+
+export function sanitizeSettings(data: unknown): MindrSettings {
+  if (typeof data !== 'object' || data === null) return DEFAULT_SETTINGS;
+  const record = data as Record<string, unknown>;
+  const starter = strings(record.starterTags);
+  const excluded = strings(record.excludedFolders);
+  return {
+    apiKey: typeof record.apiKey === 'string' ? record.apiKey.trim() : '',
+    automaticTagging: typeof record.automaticTagging === 'boolean' ? record.automaticTagging : true,
+    starterTags: starter === undefined ? [...STARTER_TAGS] : parseListSetting(starter.join(',')),
+    excludedFolders: normalizeExcludedFolders(excluded ?? DEFAULT_EXCLUDED_FOLDERS),
+  };
+}
+
+export function pathIsExcluded(path: string, folders: readonly string[]): boolean {
+  const lowerPath = path.replaceAll('\\', '/').toLowerCase();
+  return folders.some((folder) => {
+    const lowerFolder = folder.toLowerCase();
+    return lowerPath === lowerFolder || lowerPath.startsWith(`${lowerFolder}/`);
+  });
+}
