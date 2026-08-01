@@ -4,8 +4,6 @@ Mindr Auto Tag adds one to three useful AI-generated tags to eligible untagged M
 
 The plugin uses one fixed hosted provider: OpenAI's Responses API with `gpt-5.6-luna`, low reasoning, and structured output. An internet connection and OpenAI API key are required for tagging.
 
-> Use a disposable vault until the [manual release checklist](docs/manual-acceptance.md) is complete.
-
 ## Install
 
 A release contains two required assets:
@@ -87,20 +85,12 @@ Requirements: current LTS Node.js and npm.
 ```sh
 npm ci
 npm run check
-npm run test:coverage
 npm run build
-npm run validate:release
 ```
 
 For watch builds, run `npm run dev`. Generated `main.js` is a release artifact and must not be hand-edited.
 
-To prepare a release, update `package.json`, `manifest.json`, and `versions.json` consistently, build, and run:
-
-```sh
-npm run validate:release -- --tag <exact-manifest-version>
-```
-
-The GitHub release tag must exactly equal `manifest.json`'s semantic version without a `v` prefix. The release workflow attaches only `main.js` and `manifest.json`.
+To release a patch, run `npm version patch && git push --follow-tags` (use `minor` or `major` when appropriate). The unprefixed version tag triggers the automated release workflow, which publishes only `main.js` and `manifest.json`.
 
 ## License
 

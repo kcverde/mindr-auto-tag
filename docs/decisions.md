@@ -1,6 +1,6 @@
 # Mindr Auto Tag decisions
 
-These decisions close Stage 0 of [`OBSIDIAN_PLUGIN_IMPLEMENTATION_PLAN.md`](./OBSIDIAN_PLUGIN_IMPLEMENTATION_PLAN.md). Product behavior remains governed by [`OBSIDIAN_PLUGIN_SPEC.md`](./OBSIDIAN_PLUGIN_SPEC.md).
+These are the fixed implementation decisions for Mindr Auto Tag. User-facing behavior is documented in the project README.
 
 ## D-001 — Fixed provider contract
 
@@ -41,11 +41,11 @@ These decisions close Stage 0 of [`OBSIDIAN_PLUGIN_IMPLEMENTATION_PLAN.md`](./OB
 - Repository URL: <https://github.com/kcverde/mindr-auto-tag>.
 - Stable command ID: `tag-current-note`.
 - Registered command name: `Tag current note`.
-- Expected palette label: `Mindr Auto Tag: Tag current note` because Obsidian prefixes commands with the plugin display name. This is the approved interpretation of the specification's `Mindr: Tag current note` heading.
+- Expected palette label: `Mindr Auto Tag: Tag current note` because Obsidian prefixes commands with the plugin display name.
 
 ## D-003 — Credential storage
 
-Follow the specification exactly:
+Credential policy:
 
 - Store the raw API key in local plugin data through `loadData`/`saveData`.
 - Mask the setting input.
@@ -54,7 +54,7 @@ Follow the specification exactly:
 
 ## D-004 — Ambiguity package
 
-The owner approved all recommended rules from the implementation plan:
+The owner approved these rules:
 
 1. Manual tagging requires an active readable Markdown file and key, but bypasses automatic enablement, excluded folders, minimum length, existing-tag eligibility, debounce, and the automatic-attempt ledger.
 2. Automatic mode skips any note with a native frontmatter or inline tag.
