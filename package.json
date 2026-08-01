@@ -1,6 +1,6 @@
 {
   "name": "mindr-auto-tag",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Automatically adds useful AI-generated tags to Obsidian notes.",
   "main": "main.js",
   "type": "module",
