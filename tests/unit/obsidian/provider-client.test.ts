@@ -10,6 +10,7 @@ const input: ProviderInput = {
   starterTags: ['home'],
   vaultTags: ['work'],
   blockedTags: ['note'],
+  maximumTags: 3,
   additionalInstructions: '',
 };
 
@@ -44,12 +45,22 @@ describe('OpenAI provider', () => {
       method: 'POST',
       headers: { Authorization: 'Bearer PRIVATE_KEY' },
     });
-    const body = JSON.parse(typeof request.body === 'string' ? request.body : '{}') as { model: string; reasoning: { effort: string }; store: boolean; instructions: string; input: string; text: { format: { strict: boolean } } };
+    const body = JSON.parse(typeof request.body === 'string' ? request.body : '{}') as { model: string; reasoning: { effort: string }; store: boolean; instructions: string; input: string; text: { format: { strict: boolean; schema: { properties: { tags: { maxItems: number } } } } } };
     expect(body).toMatchObject({ model: 'gpt-5.6-luna', reasoning: { effort: 'low' }, store: false, instructions: OPENAI_INSTRUCTIONS });
     expect(JSON.parse(body.input)).toEqual({ title: input.title, body: input.body, existing_tags: ['assigned'], starter_tags: ['home'], vault_tags: ['work'], blocked_tags: ['note'] });
     expect(body.text.format.strict).toBe(true);
+    expect(body.text.format.schema.properties.tags.maxItems).toBe(3);
     for (const phrase of ['one to three', 'current vault tags', 'starter tags', 'lowercase singular', 'blocked_tags', 'never formatting or writing style']) {
       expect(OPENAI_INSTRUCTIONS).toContain(phrase);
+    }
+  });
+
+  it('uses the configured maximum consistently in instructions and schema', () => {
+    for (const [maximumTags, phrase] of [[1, 'Return exactly one tag'], [3, 'Return one to three tags'], [5, 'Return one to five tags']] as const) {
+      const request = buildOpenAiRequest({ ...input, maximumTags }, 'key');
+      const body = JSON.parse(typeof request.body === 'string' ? request.body : '{}') as { instructions: string; text: { format: { schema: { properties: { tags: { maxItems: number } } } } } };
+      expect(body.instructions).toContain(phrase);
+      expect(body.text.format.schema.properties.tags.maxItems).toBe(maximumTags);
     }
   });
 

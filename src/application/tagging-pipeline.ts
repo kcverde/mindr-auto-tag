@@ -46,6 +46,7 @@ export class TaggingPipeline {
       starterTags: filterBlockedTags(currentSettings.starterTags, currentSettings.blockedTags),
       vaultTags: filterBlockedTags(this.catalog.list(), currentSettings.blockedTags),
       blockedTags: currentSettings.blockedTags,
+      maximumTags: currentSettings.maximumTags,
       additionalInstructions: currentSettings.additionalInstructions,
     };
     if (request.claimAutomaticAttempt !== undefined && !request.claimAutomaticAttempt(initial.snapshot.bodyIdentity)) {
@@ -54,7 +55,7 @@ export class TaggingPipeline {
     const providerResult = await this.provider.generate(providerInput, currentSettings.apiKey);
     if (!this.current(request.file.path, generation)) return this.superseded(mode);
     if (providerResult.type === 'failure') return { type: 'failure', code: providerResult.code, mode };
-    const generated = validateGeneratedResponse(providerResult.payload, providerInput.blockedTags);
+    const generated = validateGeneratedResponse(providerResult.payload, providerInput.blockedTags, providerInput.maximumTags);
     if (generated.type === 'invalid') return this.failure('invalid-output', mode);
     const fresh = await this.notes.read(request.file);
     if (!this.current(request.file.path, generation)) return this.superseded(mode);

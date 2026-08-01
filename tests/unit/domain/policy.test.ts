@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_ADDITIONAL_INSTRUCTIONS_CHARS, MAX_SUBMITTED_BODY_CHARS } from '../../../src/constants';
 import type { NoteSnapshot } from '../../../src/domain/models';
 import { automaticEligibility, manualEligibility, truncateBody } from '../../../src/domain/note-policy';
-import { DEFAULT_SETTINGS, normalizeExcludedFolders, parseListSetting, pathIsExcluded, sanitizeAdditionalInstructions, sanitizeSettings } from '../../../src/domain/settings';
+import { DEFAULT_SETTINGS, normalizeExcludedFolders, parseListSetting, pathIsExcluded, sanitizeAdditionalInstructions, sanitizeMaximumTags, sanitizeSettings } from '../../../src/domain/settings';
 import { decodeTagProperty, filterBlockedTags, planTagMerge, validateGeneratedResponse } from '../../../src/domain/tag-policy';
 
 function note(change: Partial<NoteSnapshot> = {}): NoteSnapshot {
@@ -38,6 +38,13 @@ describe('domain policy', () => {
     expect(truncateBody(split)).toBe('x'.repeat(MAX_SUBMITTED_BODY_CHARS - 1));
   });
 
+  it('sanitizes the generated-tag maximum to a whole number from one through five', () => {
+    expect([1, 3, 5].map(sanitizeMaximumTags)).toEqual([1, 3, 5]);
+    for (const value of [undefined, 0, 6, 2.5, '5', Number.NaN]) expect(sanitizeMaximumTags(value)).toBe(3);
+    expect(sanitizeSettings({ maximumTags: 5 }).maximumTags).toBe(5);
+    expect(sanitizeSettings({}).maximumTags).toBe(3);
+  });
+
   it('sanitizes optional provider-bound instructions without splitting surrogate pairs', () => {
     expect(sanitizeAdditionalInstructions(undefined)).toBe('');
     expect(sanitizeAdditionalInstructions('  \n  ')).toBe('');
@@ -63,6 +70,11 @@ describe('domain policy', () => {
     expect(validateGeneratedResponse({ tags: [' #CAFÉ ', 'cafe\u0301', 'WORK'] })).toEqual({ type: 'valid', tags: ['café', 'work'] });
     expect(validateGeneratedResponse({ tags: ['misc'] }, [])).toEqual({ type: 'valid', tags: ['misc'] });
     expect(validateGeneratedResponse({ tags: ['safe', 'CAFÉ'] }, ['cafe\u0301'])).toEqual({ type: 'invalid' });
+    expect(validateGeneratedResponse({ tags: ['home'] }, [], 1)).toEqual({ type: 'valid', tags: ['home'] });
+    expect(validateGeneratedResponse({ tags: ['home', 'work'] }, [], 1)).toEqual({ type: 'invalid' });
+    expect(validateGeneratedResponse({ tags: ['HOME', 'home'] }, [], 1)).toEqual({ type: 'invalid' });
+    expect(validateGeneratedResponse({ tags: ['a', 'b', 'c', 'd', 'e'] }, [], 5)).toEqual({ type: 'valid', tags: ['a', 'b', 'c', 'd', 'e'] });
+    expect(validateGeneratedResponse({ tags: ['home'] }, [], 6)).toEqual({ type: 'invalid' });
     for (const payload of [{ tags: [] }, { tags: ['a', 'b', 'c', 'd'] }, { tags: ['two words'] }, { tags: ['ok', 'misc'] }, { tags: [1] }, { tags: ['ok'], extra: true }]) {
       expect(validateGeneratedResponse(payload)).toEqual({ type: 'invalid' });
     }

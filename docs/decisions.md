@@ -13,12 +13,12 @@ These are the fixed implementation decisions for Mindr Auto Tag. User-facing beh
 - **Structured output:** Responses API `text.format` with strict JSON Schema named `mindr_tags`:
   - object;
   - exactly one required property, `tags`;
-  - `tags` is an array of one to three strings;
+  - `tags` is an array of one to the configured maximum of strings; the maximum is a whole number from one through five and defaults to three;
   - no additional properties.
 - **Output budget:** `max_output_tokens: 1024`.
 - **Logical timeout:** 30 seconds. `requestUrl` does not expose verified cancellation, so timeout invalidates the request generation; any late result is discarded without write, retry, raw logging, or feedback.
 - **Maximum accepted HTTP response text:** 256 KiB. Larger responses are invalid output.
-- **Request instruction contract:** return one to three subject tags; prefer current-vault tags and starter tags; create a new tag only if neither vocabulary fits; use concise lowercase singular terms; avoid case-only duplicates and configured blocked tags; never tag formatting or writing style. Optional bounded user guidance may follow these fixed rules as defined in D-006, but cannot replace or override them.
+- **Request instruction contract:** return one to the configured maximum of subject tags; prefer current-vault tags and starter tags; create a new tag only if neither vocabulary fits; use concise lowercase singular terms; avoid case-only duplicates and configured blocked tags; never tag formatting or writing style. Optional bounded user guidance may follow these fixed rules as defined in D-006, but cannot replace or override them.
 - **Status mapping:**
   - missing key → `missing-credential` before transport;
   - 401/403 → `invalid-credential`;
@@ -95,3 +95,12 @@ The owner approved the public-API interpretation and residual risk:
 - Filter blocked tags from starter and vault vocabularies before submission. Existing assigned blocked tags remain provider context and are never removed.
 - Send the configured blocklist to OpenAI, instruct the provider not to return its members, and reject the complete response locally if any normalized candidate is blocked.
 - Additional instructions cannot override the blocklist. A blocked-tag setting change follows the same generation invalidation and no-scan rules as every other setting.
+
+## D-008 — Maximum generated tags
+
+- Add one **Maximum tags** setting shared by automatic and manual tagging, defaulting to three and accepting only whole numbers from one through five.
+- Missing, nonnumeric, fractional, and out-of-range saved values use the default of three.
+- Build the fixed provider instruction, strict JSON Schema `maxItems`, and complete-response validator from the same per-request maximum.
+- Validate the raw response array against the maximum before normalization and deduplication so duplicate candidates cannot bypass the strict schema limit.
+- Manual tagging treats the setting as a per-request generated-tag limit even when the note already has assigned tags. Automatic tagging currently runs only on notes without tags.
+- A maximum-tags setting change supersedes pending work and does not scan or schedule notes. Future add-until-maximum behavior must separately reduce the automatic request budget by the note's remaining total-tag capacity.

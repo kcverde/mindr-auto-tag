@@ -1,4 +1,4 @@
-import { DEFAULT_BLOCKED_TAGS, MAX_GENERATED_TAGS } from '../constants';
+import { DEFAULT_BLOCKED_TAGS, DEFAULT_MAX_GENERATED_TAGS, MAX_GENERATED_TAGS, MIN_GENERATED_TAGS } from '../constants';
 
 export type DecodedTags =
   | { readonly type: 'valid'; readonly tags: readonly string[] }
@@ -46,12 +46,17 @@ export type GeneratedTagResult =
   | { readonly type: 'valid'; readonly tags: readonly string[] }
   | { readonly type: 'invalid' };
 
-export function validateGeneratedResponse(payload: unknown, blockedTags: readonly string[] = DEFAULT_BLOCKED_TAGS): GeneratedTagResult {
+export function validateGeneratedResponse(
+  payload: unknown,
+  blockedTags: readonly string[] = DEFAULT_BLOCKED_TAGS,
+  maximumTags: number = DEFAULT_MAX_GENERATED_TAGS,
+): GeneratedTagResult {
+  if (!Number.isInteger(maximumTags) || maximumTags < MIN_GENERATED_TAGS || maximumTags > MAX_GENERATED_TAGS) return { type: 'invalid' };
   if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return { type: 'invalid' };
   const entries = Object.entries(payload);
   if (entries.length !== 1 || entries[0]?.[0] !== 'tags' || !Array.isArray(entries[0][1])) return { type: 'invalid' };
   const values = entries[0][1];
-  if (!values.every((value) => typeof value === 'string')) return { type: 'invalid' };
+  if (values.length < MIN_GENERATED_TAGS || values.length > maximumTags || !values.every((value) => typeof value === 'string')) return { type: 'invalid' };
   const tags: string[] = [];
   const seen = new Set<string>();
   const blocked = new Set(blockedTags.map(normalizeGeneratedTag));
@@ -63,7 +68,7 @@ export function validateGeneratedResponse(payload: unknown, blockedTags: readonl
       tags.push(tag);
     }
   }
-  if (tags.length < 1 || tags.length > MAX_GENERATED_TAGS) return { type: 'invalid' };
+  if (tags.length < MIN_GENERATED_TAGS || tags.length > maximumTags) return { type: 'invalid' };
   return { type: 'valid', tags };
 }
 

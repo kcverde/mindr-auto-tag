@@ -1,6 +1,6 @@
 # Mindr Auto Tag
 
-Mindr Auto Tag adds one to three useful AI-generated tags to eligible untagged Markdown notes after three seconds of inactivity. Tags are merged into Obsidian's native `tags` property and remain ordinary user-managed tags.
+Mindr Auto Tag adds one to the configured maximum of useful AI-generated tags to eligible untagged Markdown notes after three seconds of inactivity. The maximum defaults to three and can be set from one through five. Tags are merged into Obsidian's native `tags` property and remain ordinary user-managed tags.
 
 The plugin uses one fixed hosted provider: OpenAI's Responses API with `gpt-5.6-luna`, low reasoning, and structured output. An internet connection and OpenAI API key are required for tagging.
 
@@ -15,14 +15,15 @@ For manual installation, create `<vault-config>/plugins/mindr-auto-tag/`, copy b
 
 ## Setup and settings
 
-Open **Settings → Mindr Auto Tag**. The plugin has exactly six settings:
+Open **Settings → Mindr Auto Tag**. The plugin has exactly seven settings:
 
 1. **API key** — OpenAI API key. The input is masked.
 2. **Automatic tagging** — enabled by default.
-3. **Starter tags** — editable preferred vocabulary, initially `home`, `insurance`, `finance`, `health`, `travel`, `work`, `vehicle`, and `reference`.
-4. **Blocked tags** — comma- or line-separated tags the plugin must never add, initially `note`, `misc`, `other`, and `document`. Existing tags are never removed.
-5. **Additional instructions** — optional tagging guidance sent to OpenAI, empty by default and limited to 2,000 UTF-16 characters. It cannot replace Mindr's safety, privacy, validation, or write rules.
-6. **Excluded folders** — comma- or line-separated vault-relative folders and descendants, initially `Templates` and `.trash`. Nonstandard template/trash locations must be entered manually.
+3. **Maximum tags** — maximum generated per request, defaulting to `3` and constrained to a whole number from `1` through `5`.
+4. **Starter tags** — editable preferred vocabulary, initially `home`, `insurance`, `finance`, `health`, `travel`, `work`, `vehicle`, and `reference`.
+5. **Blocked tags** — comma- or line-separated tags the plugin must never add, initially `note`, `misc`, `other`, and `document`. Existing tags are never removed.
+6. **Additional instructions** — optional tagging guidance sent to OpenAI, empty by default and limited to 2,000 UTF-16 characters. It cannot replace Mindr's safety, privacy, validation, or write rules.
+7. **Excluded folders** — comma- or line-separated vault-relative folders and descendants, initially `Templates` and `.trash`. Nonstandard template/trash locations must be entered manually.
 
 Changing settings does not scan or schedule existing notes. Entering a key or turning automatic tagging on only affects later note edits.
 
@@ -72,7 +73,7 @@ Mindr has **no analytics or telemetry**. It does not log note content, titles, p
 - Automatic minimum: 50 non-whitespace body characters.
 - Submitted body maximum: 100,000 characters.
 - Additional instructions maximum: 2,000 characters.
-- Generated tags: 1–3.
+- Generated tags: 1–5, with a configurable default maximum of 3.
 - Vault vocabulary: at most 200 tags and 4,000 total characters.
 - Provider timeout: 30 seconds.
 - Automatic requests: one per unchanged untagged body per plugin session; no retries.
@@ -81,7 +82,7 @@ Concise notices report success or sanitized failure categories. Invalid credenti
 
 ## Non-goals
 
-Mindr Auto Tag does not provide bulk/startup tagging, automatic retries or persistent queues, automatic retagging, existing-tag provenance/history/removal/replacement/management, multiple providers/models/endpoints, configurable timing/limits, suggestion approval, custom editors, capture/search/title/summary/reminder features, attachment/PDF/image/OCR/linked-note analysis, analytics, backup, export, or synchronization.
+Mindr Auto Tag does not provide bulk/startup tagging, automatic retries or persistent queues, automatic retagging, existing-tag provenance/history/removal/replacement/management, multiple providers/models/endpoints, configurable timing/content limits, suggestion approval, custom editors, capture/search/title/summary/reminder features, attachment/PDF/image/OCR/linked-note analysis, analytics, backup, export, or synchronization.
 
 ## Development
 

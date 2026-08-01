@@ -24,6 +24,16 @@ export class MindrSettingsTab extends PluginSettingTab {
       .setDesc('Tag eligible notes after three seconds of inactivity.')
       .addToggle((toggle) => toggle.setValue(settings.automaticTagging).onChange(async (value) => this.applySettingsChange({ automaticTagging: value })));
     new Setting(this.containerEl)
+      .setName('Maximum tags')
+      .setDesc('Maximum tags generated per request. Enter a whole number from 1 to 5.')
+      .addText((text) => {
+        text.setValue(String(settings.maximumTags)).onChange(async (value) => this.applySettingsChange({ maximumTags: Number(value) }));
+        text.inputEl.setAttr('type', 'number');
+        text.inputEl.setAttr('min', '1');
+        text.inputEl.setAttr('max', '5');
+        text.inputEl.setAttr('step', '1');
+      });
+    new Setting(this.containerEl)
       .setName('Starter tags')
       .setDesc('Comma- or line-separated preferred tags.')
       .addTextArea((text) => text.setValue(settings.starterTags.join(', ')).onChange(async (value) => this.applySettingsChange({ starterTags: parseListSetting(value) })));

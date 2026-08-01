@@ -105,16 +105,18 @@ describe('automatic coordinator', () => {
     const context = setup(() => new Promise((done) => { resolve = done; }));
     context.settingsValue.additionalInstructions = 'Prefer project tags.';
     context.settingsValue.blockedTags = ['old'];
+    context.settingsValue.maximumTags = 1;
     context.coordinator.observe(file, 'editor');
     await flush();
     await vi.advanceTimersByTimeAsync(3_000);
     await vi.waitFor(() => expect(context.provider.generate).toHaveBeenCalledWith(
-      expect.objectContaining({ additionalInstructions: 'Prefer project tags.', blockedTags: ['old'] }),
+      expect.objectContaining({ additionalInstructions: 'Prefer project tags.', blockedTags: ['old'], maximumTags: 1 }),
       'key',
     ));
 
     context.settingsValue.additionalInstructions = 'Prefer topic tags.';
     context.settingsValue.blockedTags = ['new'];
+    context.settingsValue.maximumTags = 5;
     context.coordinator.settingsChanged();
     resolve({ type: 'success', payload: { tags: ['old'] } });
     await flush();

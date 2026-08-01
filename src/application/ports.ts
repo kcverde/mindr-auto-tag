@@ -18,6 +18,7 @@ export interface ProviderInput {
   readonly starterTags: readonly string[];
   readonly vaultTags: readonly string[];
   readonly blockedTags: readonly string[];
+  readonly maximumTags: number;
   readonly additionalInstructions: string;
 }
 

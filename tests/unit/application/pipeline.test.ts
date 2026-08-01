@@ -49,10 +49,11 @@ describe('tagging pipeline', () => {
   it('filters blocked vocabularies in both modes while retaining existing context', async () => {
     for (const mode of ['automatic', 'manual'] as const) {
       const assignedTags = mode === 'automatic' ? [] : ['Existing'];
+      const maximumTags = mode === 'automatic' ? 5 : 1;
       const current = snapshot({ body: 'x'.repeat(50), submittedBody: 'x'.repeat(50), assignedTags });
       const context = harness({
         reads: [{ type: 'ok', snapshot: current }, { type: 'ok', snapshot: current }],
-        settings: { starterTags: ['Home', 'Travel'], blockedTags: ['home', 'vaulttag', 'existing'] },
+        settings: { maximumTags, starterTags: ['Home', 'Travel'], blockedTags: ['home', 'vaulttag', 'existing'] },
         catalog: ['VaultTag', 'Finance'],
         provider: async () => ({ type: 'success', payload: { tags: ['finance'] } }),
       });
@@ -62,9 +63,19 @@ describe('tagging pipeline', () => {
         starterTags: ['Travel'],
         vaultTags: ['Finance'],
         blockedTags: ['home', 'vaulttag', 'existing'],
+        maximumTags,
       }), 'PRIVATE_KEY');
       expect(context.writer.merge).toHaveBeenCalledOnce();
     }
+  });
+
+  it('rejects a complete response over the configured maximum before writing', async () => {
+    const context = harness({
+      settings: { maximumTags: 1 },
+      provider: async () => ({ type: 'success', payload: { tags: ['home', 'work'] } }),
+    });
+    await expect(context.pipeline.tag({ file, mode: 'manual' })).resolves.toMatchObject({ type: 'failure', code: 'invalid-output' });
+    expect(context.writer.merge).not.toHaveBeenCalled();
   });
 
   it('rejects a complete response containing a configured blocked tag before writing', async () => {

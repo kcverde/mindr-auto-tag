@@ -4,9 +4,9 @@ Mindr Auto Tag is a small Obsidian plugin. Keep it small. Product behavior is do
 
 ## Scope
 
-The plugin automatically tags eligible untagged Markdown notes and provides one manual command. It has exactly six settings: API key, automatic tagging, starter tags, blocked tags, additional instructions, and excluded folders.
+The plugin automatically tags eligible untagged Markdown notes and provides one manual command. It has exactly seven settings: API key, automatic tagging, maximum tags, starter tags, blocked tags, additional instructions, and excluded folders.
 
-Do not add bulk/startup tagging, retries or persisted processing state, automatic retagging, existing-tag management, multiple providers/models/endpoints, settings beyond those six, configurable limits, approval UI, content-generation features, attachments, analytics, backup, export, or sync features.
+Do not add bulk/startup tagging, retries or persisted processing state, automatic retagging, existing-tag management, multiple providers/models/endpoints, settings beyond those seven, configurable limits beyond maximum generated tags, approval UI, content-generation features, attachments, analytics, backup, export, or sync features.
 
 ## Design
 
@@ -30,7 +30,7 @@ Do not add bulk/startup tagging, retries or persisted processing state, automati
 - Trust inline-tag metadata only when it matches the authoritative raw note.
 - Never retry an unchanged automatic body during a session.
 - Loading or enabling the plugin must not schedule notes or issue requests.
-- Provider input is limited to basename, bounded body without frontmatter, assigned tags, starter tags, blocked tags, bounded additional instructions, and bounded vault tag strings.
+- Provider input is limited to basename, bounded body without frontmatter, assigned tags, the maximum tag count, starter tags, blocked tags, bounded additional instructions, and bounded vault tag strings.
 - Never log credentials, note identity/content, prompts, request bodies, raw responses, or raw exceptions. No telemetry.
 - The API key is stored in local plugin settings without plugin encryption and may be copied by vault-configuration sync.
 

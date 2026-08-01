@@ -85,12 +85,19 @@ describe('plugin composition', () => {
     expect(Setting.instances.map((setting) => setting.name)).toEqual([
       'API key',
       'Automatic tagging',
+      'Maximum tags',
       'Starter tags',
       'Blocked tags',
       'Additional instructions',
       'Excluded folders',
     ]);
     expect(plugin.events).toHaveLength(5);
+
+    const maximum = Setting.instances.find((setting) => setting.name === 'Maximum tags');
+    const maximumInput = maximum?.component as unknown as { attrs: Record<string, string>; trigger(value: string): void | Promise<void> };
+    expect(maximumInput.attrs).toMatchObject({ type: 'number', min: '1', max: '5', step: '1' });
+    await maximumInput.trigger('2.5');
+    expect((plugin.data as { maximumTags: number }).maximumTags).toBe(3);
 
     let finishSave: (() => void) | undefined;
     const saveData = vi.spyOn(plugin as unknown as { saveData(data: unknown): Promise<void> }, 'saveData').mockImplementation(() => new Promise((resolve) => { finishSave = resolve; }));

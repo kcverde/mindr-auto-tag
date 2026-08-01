@@ -1,9 +1,10 @@
-import { DEFAULT_BLOCKED_TAGS, DEFAULT_EXCLUDED_FOLDERS, MAX_ADDITIONAL_INSTRUCTIONS_CHARS, STARTER_TAGS } from '../constants';
+import { DEFAULT_BLOCKED_TAGS, DEFAULT_EXCLUDED_FOLDERS, DEFAULT_MAX_GENERATED_TAGS, MAX_ADDITIONAL_INSTRUCTIONS_CHARS, MAX_GENERATED_TAGS, MIN_GENERATED_TAGS, STARTER_TAGS } from '../constants';
 import { normalizeBlockedTags } from './tag-policy';
 
 export interface MindrSettings {
   readonly apiKey: string;
   readonly automaticTagging: boolean;
+  readonly maximumTags: number;
   readonly starterTags: readonly string[];
   readonly blockedTags: readonly string[];
   readonly additionalInstructions: string;
@@ -13,6 +14,7 @@ export interface MindrSettings {
 export const DEFAULT_SETTINGS: MindrSettings = {
   apiKey: '',
   automaticTagging: true,
+  maximumTags: DEFAULT_MAX_GENERATED_TAGS,
   starterTags: [...STARTER_TAGS],
   blockedTags: [...DEFAULT_BLOCKED_TAGS],
   additionalInstructions: '',
@@ -48,6 +50,11 @@ export function parseListSetting(value: string): readonly string[] {
   return value.split(/[,\n]/u).map((item) => item.trim()).filter(Boolean);
 }
 
+export function sanitizeMaximumTags(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < MIN_GENERATED_TAGS || value > MAX_GENERATED_TAGS) return DEFAULT_MAX_GENERATED_TAGS;
+  return value;
+}
+
 export function sanitizeAdditionalInstructions(value: unknown): string {
   if (typeof value !== 'string') return '';
   const trimmed = value.trim();
@@ -67,6 +74,7 @@ export function sanitizeSettings(data: unknown): MindrSettings {
   return {
     apiKey: typeof record.apiKey === 'string' ? record.apiKey.trim() : '',
     automaticTagging: typeof record.automaticTagging === 'boolean' ? record.automaticTagging : true,
+    maximumTags: sanitizeMaximumTags(record.maximumTags),
     starterTags: starter === undefined ? [...STARTER_TAGS] : parseListSetting(starter.join(',')),
     blockedTags: blocked === undefined ? [...DEFAULT_BLOCKED_TAGS] : normalizeBlockedTags(blocked),
     additionalInstructions: sanitizeAdditionalInstructions(record.additionalInstructions),
