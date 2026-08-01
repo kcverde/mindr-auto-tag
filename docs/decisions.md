@@ -18,7 +18,7 @@ These are the fixed implementation decisions for Mindr Auto Tag. User-facing beh
 - **Output budget:** `max_output_tokens: 1024`.
 - **Logical timeout:** 30 seconds. `requestUrl` does not expose verified cancellation, so timeout invalidates the request generation; any late result is discarded without write, retry, raw logging, or feedback.
 - **Maximum accepted HTTP response text:** 256 KiB. Larger responses are invalid output.
-- **Request instruction contract:** return one to three subject tags; prefer current-vault tags and starter tags; create a new tag only if neither vocabulary fits; use concise lowercase singular terms; avoid case-only duplicates and `note`, `document`, `misc`, or `other`; never tag formatting or writing style. Optional bounded user guidance may follow these fixed rules as defined in D-006, but cannot replace or override them.
+- **Request instruction contract:** return one to three subject tags; prefer current-vault tags and starter tags; create a new tag only if neither vocabulary fits; use concise lowercase singular terms; avoid case-only duplicates and configured blocked tags; never tag formatting or writing style. Optional bounded user guidance may follow these fixed rules as defined in D-006, but cannot replace or override them.
 - **Status mapping:**
   - missing key → `missing-credential` before transport;
   - 401/403 → `invalid-credential`;
@@ -86,3 +86,12 @@ The owner approved the public-API interpretation and residual risk:
 - State in the provider instructions and enforce in local code that guidance cannot override the strict output schema, tag syntax, blocked-tag rules, maximum count, privacy boundaries, complete-response validation, freshness checks, or safe-write rules.
 - Treat guidance as provider-bound private data: never log it, a prompt containing it, request bodies, raw responses, or raw exceptions.
 - A setting change supersedes pending work through the existing generation mechanism and does not scan or schedule notes.
+
+## D-007 — Blocked tags
+
+- Add one **Blocked tags** setting shared by automatic and manual tagging, defaulting to `note`, `misc`, `other`, and `document`.
+- Accept comma- or line-separated values. Normalize each value with the generated-tag rules, discard invalid syntax, and deduplicate case-insensitively.
+- Preserve an intentionally empty list. Missing or structurally invalid saved data receives the default list.
+- Filter blocked tags from starter and vault vocabularies before submission. Existing assigned blocked tags remain provider context and are never removed.
+- Send the configured blocklist to OpenAI, instruct the provider not to return its members, and reject the complete response locally if any normalized candidate is blocked.
+- Additional instructions cannot override the blocklist. A blocked-tag setting change follows the same generation invalidation and no-scan rules as every other setting.

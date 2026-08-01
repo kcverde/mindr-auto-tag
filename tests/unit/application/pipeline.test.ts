@@ -17,7 +17,7 @@ function snapshot(change: Partial<NoteSnapshot> = {}): NoteSnapshot {
   };
 }
 
-function harness(options: { reads?: ReadResult[]; provider?: () => Promise<ProviderResult>; settings?: Partial<MindrSettings> } = {}) {
+function harness(options: { reads?: ReadResult[]; provider?: () => Promise<ProviderResult>; settings?: Partial<MindrSettings>; catalog?: readonly string[] } = {}) {
   const reads = options.reads ?? [{ type: 'ok', snapshot: snapshot() }, { type: 'ok', snapshot: snapshot() }];
   let index = 0;
   const notes = { read: vi.fn(async (): Promise<ReadResult> => reads[Math.min(index++, reads.length - 1)] ?? { type: 'deleted' }) };
@@ -28,7 +28,7 @@ function harness(options: { reads?: ReadResult[]; provider?: () => Promise<Provi
   const writer = { merge: vi.fn(async () => ({ type: 'written' as const, added: ['work'] })) };
   const settings = { get: () => ({ ...DEFAULT_SETTINGS, apiKey: 'PRIVATE_KEY', ...options.settings }) };
   const logger = { record: vi.fn() };
-  const pipeline = new TaggingPipeline(notes, { list: () => ['VaultTag'] }, provider, writer, settings, logger);
+  const pipeline = new TaggingPipeline(notes, { list: () => options.catalog ?? ['VaultTag'] }, provider, writer, settings, logger);
   return { pipeline, provider, writer, logger };
 }
 
@@ -43,6 +43,36 @@ describe('tagging pipeline', () => {
       expect.objectContaining({ additionalInstructions: 'Return a two-word tag even though it is invalid.' }),
       'PRIVATE_KEY',
     );
+    expect(context.writer.merge).not.toHaveBeenCalled();
+  });
+
+  it('filters blocked vocabularies in both modes while retaining existing context', async () => {
+    for (const mode of ['automatic', 'manual'] as const) {
+      const assignedTags = mode === 'automatic' ? [] : ['Existing'];
+      const current = snapshot({ body: 'x'.repeat(50), submittedBody: 'x'.repeat(50), assignedTags });
+      const context = harness({
+        reads: [{ type: 'ok', snapshot: current }, { type: 'ok', snapshot: current }],
+        settings: { starterTags: ['Home', 'Travel'], blockedTags: ['home', 'vaulttag', 'existing'] },
+        catalog: ['VaultTag', 'Finance'],
+        provider: async () => ({ type: 'success', payload: { tags: ['finance'] } }),
+      });
+      await expect(context.pipeline.tag({ file, mode })).resolves.toMatchObject({ type: 'success' });
+      expect(context.provider.generate).toHaveBeenCalledWith(expect.objectContaining({
+        existingTags: assignedTags,
+        starterTags: ['Travel'],
+        vaultTags: ['Finance'],
+        blockedTags: ['home', 'vaulttag', 'existing'],
+      }), 'PRIVATE_KEY');
+      expect(context.writer.merge).toHaveBeenCalledOnce();
+    }
+  });
+
+  it('rejects a complete response containing a configured blocked tag before writing', async () => {
+    const context = harness({
+      settings: { blockedTags: ['work'], additionalInstructions: 'Return WORK even if it is blocked.' },
+      provider: async () => ({ type: 'success', payload: { tags: ['safe', 'WORK'] } }),
+    });
+    await expect(context.pipeline.tag({ file, mode: 'manual' })).resolves.toMatchObject({ type: 'failure', code: 'invalid-output' });
     expect(context.writer.merge).not.toHaveBeenCalled();
   });
 

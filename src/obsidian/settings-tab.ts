@@ -13,7 +13,7 @@ export class MindrSettingsTab extends PluginSettingTab {
     const settings = this.store.get();
     new Setting(this.containerEl)
       .setName('API key')
-      .setDesc(`OpenAI receives the note title, body, assigned tags, starter tags, additional instructions, and bounded vault tag vocabulary outside your vault. The key is stored locally without plugin encryption and may be copied when ${this.app.vault.configDir} is synchronized. Mindr has no telemetry.`)
+      .setDesc(`OpenAI receives the note title, body, assigned tags, starter tags, blocked tags, additional instructions, and bounded vault tag vocabulary outside your vault. The key is stored locally without plugin encryption and may be copied when ${this.app.vault.configDir} is synchronized. Mindr has no telemetry.`)
       .addText((text) => text
         .setValue(settings.apiKey)
         .setPlaceholder('API key')
@@ -27,6 +27,10 @@ export class MindrSettingsTab extends PluginSettingTab {
       .setName('Starter tags')
       .setDesc('Comma- or line-separated preferred tags.')
       .addTextArea((text) => text.setValue(settings.starterTags.join(', ')).onChange(async (value) => this.applySettingsChange({ starterTags: parseListSetting(value) })));
+    new Setting(this.containerEl)
+      .setName('Blocked tags')
+      .setDesc('Comma- or line-separated tags that the plugin must never add. Existing tags are not removed.')
+      .addTextArea((text) => text.setValue(settings.blockedTags.join(', ')).onChange(async (value) => this.applySettingsChange({ blockedTags: parseListSetting(value) })));
     new Setting(this.containerEl)
       .setName('Additional instructions')
       .setDesc('Optional tagging guidance sent to OpenAI. Limited to 2,000 characters and cannot override the plugin’s safety, privacy, validation, or write rules.')

@@ -55,13 +55,14 @@ describe('end-to-end privacy boundary', () => {
     expect(requests[0]?.headers?.Authorization).toBe('Bearer KEY_CANARY');
     const outer = JSON.parse(requests[0]?.body ?? '{}') as { instructions: string; input: string };
     const sent = JSON.parse(outer.input) as Record<string, unknown>;
-    expect(Object.keys(sent).sort()).toEqual(['body', 'existing_tags', 'starter_tags', 'title', 'vault_tags']);
+    expect(Object.keys(sent).sort()).toEqual(['blocked_tags', 'body', 'existing_tags', 'starter_tags', 'title', 'vault_tags']);
     expect(sent).toEqual({
       title: 'TITLE_CANARY',
       body: parsed.snapshot.submittedBody,
       existing_tags: ['Existing', 'inline'],
       starter_tags: DEFAULT_SETTINGS.starterTags,
       vault_tags: ['VaultTag'],
+      blocked_tags: DEFAULT_SETTINGS.blockedTags,
     });
     expect(outer.instructions).toContain(JSON.stringify(additionalInstructions));
     expect(outer.input).not.toContain('INSTRUCTION_CANARY');

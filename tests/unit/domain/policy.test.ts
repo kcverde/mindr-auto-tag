@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { MAX_ADDITIONAL_INSTRUCTIONS_CHARS, MAX_SUBMITTED_BODY_CHARS } from '../../../src/constants';
 import type { NoteSnapshot } from '../../../src/domain/models';
 import { automaticEligibility, manualEligibility, truncateBody } from '../../../src/domain/note-policy';
-import { DEFAULT_SETTINGS, normalizeExcludedFolders, pathIsExcluded, sanitizeAdditionalInstructions, sanitizeSettings } from '../../../src/domain/settings';
-import { decodeTagProperty, planTagMerge, validateGeneratedResponse } from '../../../src/domain/tag-policy';
+import { DEFAULT_SETTINGS, normalizeExcludedFolders, parseListSetting, pathIsExcluded, sanitizeAdditionalInstructions, sanitizeSettings } from '../../../src/domain/settings';
+import { decodeTagProperty, filterBlockedTags, planTagMerge, validateGeneratedResponse } from '../../../src/domain/tag-policy';
 
 function note(change: Partial<NoteSnapshot> = {}): NoteSnapshot {
   return {
@@ -48,10 +48,21 @@ describe('domain policy', () => {
     expect(sanitizeSettings({ additionalInstructions: '  Focus on projects.  ' }).additionalInstructions).toBe('Focus on projects.');
   });
 
+  it('normalizes blocked tags while preserving empty and missing settings', () => {
+    const parsed = parseListSetting(' #CAFÉ, work\nCAFÉ, two words, 123, bad//tag');
+    expect(sanitizeSettings({ blockedTags: parsed }).blockedTags).toEqual(['café', 'work']);
+    expect(sanitizeSettings({ blockedTags: [] }).blockedTags).toEqual([]);
+    expect(sanitizeSettings({}).blockedTags).toEqual(DEFAULT_SETTINGS.blockedTags);
+    expect(sanitizeSettings({ blockedTags: ['ok', 3] }).blockedTags).toEqual(DEFAULT_SETTINGS.blockedTags);
+    expect(filterBlockedTags(['Home', 'WORK', 'café'], ['#home', 'CAFÉ'])).toEqual(['WORK']);
+  });
+
   it('accepts safe tags and rejects representative unsafe output', () => {
     expect(decodeTagProperty(['Home', 'work'])).toEqual({ type: 'valid', tags: ['Home', 'work'] });
     expect(decodeTagProperty(['ok', 3])).toEqual({ type: 'invalid' });
     expect(validateGeneratedResponse({ tags: [' #CAFÉ ', 'cafe\u0301', 'WORK'] })).toEqual({ type: 'valid', tags: ['café', 'work'] });
+    expect(validateGeneratedResponse({ tags: ['misc'] }, [])).toEqual({ type: 'valid', tags: ['misc'] });
+    expect(validateGeneratedResponse({ tags: ['safe', 'CAFÉ'] }, ['cafe\u0301'])).toEqual({ type: 'invalid' });
     for (const payload of [{ tags: [] }, { tags: ['a', 'b', 'c', 'd'] }, { tags: ['two words'] }, { tags: ['ok', 'misc'] }, { tags: [1] }, { tags: ['ok'], extra: true }]) {
       expect(validateGeneratedResponse(payload)).toEqual({ type: 'invalid' });
     }

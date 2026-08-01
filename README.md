@@ -15,13 +15,14 @@ For manual installation, create `<vault-config>/plugins/mindr-auto-tag/`, copy b
 
 ## Setup and settings
 
-Open **Settings → Mindr Auto Tag**. The plugin has exactly five settings:
+Open **Settings → Mindr Auto Tag**. The plugin has exactly six settings:
 
 1. **API key** — OpenAI API key. The input is masked.
 2. **Automatic tagging** — enabled by default.
 3. **Starter tags** — editable preferred vocabulary, initially `home`, `insurance`, `finance`, `health`, `travel`, `work`, `vehicle`, and `reference`.
-4. **Additional instructions** — optional tagging guidance sent to OpenAI, empty by default and limited to 2,000 UTF-16 characters. It cannot replace Mindr's safety, privacy, validation, or write rules.
-5. **Excluded folders** — comma- or line-separated vault-relative folders and descendants, initially `Templates` and `.trash`. Nonstandard template/trash locations must be entered manually.
+4. **Blocked tags** — comma- or line-separated tags the plugin must never add, initially `note`, `misc`, `other`, and `document`. Existing tags are never removed.
+5. **Additional instructions** — optional tagging guidance sent to OpenAI, empty by default and limited to 2,000 UTF-16 characters. It cannot replace Mindr's safety, privacy, validation, or write rules.
+6. **Excluded folders** — comma- or line-separated vault-relative folders and descendants, initially `Templates` and `.trash`. Nonstandard template/trash locations must be entered manually.
 
 Changing settings does not scan or schedule existing notes. Entering a key or turning automatic tagging on only affects later note edits.
 
@@ -55,6 +56,7 @@ For each request, the plugin sends only:
 - body without frontmatter, limited to the first 100,000 UTF-16 characters;
 - tags assigned to that note;
 - configured starter tags;
+- configured blocked tags;
 - configured additional instructions, when non-empty, bounded to 2,000 UTF-16 code units; and
 - up to 200 tag strings already used in the vault, bounded to 4,000 UTF-16 code units.
 
@@ -79,7 +81,7 @@ Concise notices report success or sanitized failure categories. Invalid credenti
 
 ## Non-goals
 
-Mindr Auto Tag does not provide bulk/startup tagging, automatic retries or persistent queues, automatic retagging, tag provenance/history/removal/replacement/management, multiple providers/models/endpoints, configurable timing/limits, suggestion approval, custom editors, capture/search/title/summary/reminder features, attachment/PDF/image/OCR/linked-note analysis, analytics, backup, export, or synchronization.
+Mindr Auto Tag does not provide bulk/startup tagging, automatic retries or persistent queues, automatic retagging, existing-tag provenance/history/removal/replacement/management, multiple providers/models/endpoints, configurable timing/limits, suggestion approval, custom editors, capture/search/title/summary/reminder features, attachment/PDF/image/OCR/linked-note analysis, analytics, backup, export, or synchronization.
 
 ## Development
 

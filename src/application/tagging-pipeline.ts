@@ -1,6 +1,6 @@
 import type { FileRef, TaggingOutcome } from '../domain/models';
 import { automaticEligibility, manualEligibility } from '../domain/note-policy';
-import { planTagMerge, validateGeneratedResponse } from '../domain/tag-policy';
+import { filterBlockedTags, planTagMerge, validateGeneratedResponse } from '../domain/tag-policy';
 import type { NoteStore, SafeLogger, SettingsSource, TagCatalog, TagProvider, TagWriter } from './ports';
 
 export interface TagRequest {
@@ -43,8 +43,9 @@ export class TaggingPipeline {
       title: initial.snapshot.file.basename,
       body: initial.snapshot.submittedBody,
       existingTags: initial.snapshot.assignedTags,
-      starterTags: currentSettings.starterTags,
-      vaultTags: this.catalog.list(),
+      starterTags: filterBlockedTags(currentSettings.starterTags, currentSettings.blockedTags),
+      vaultTags: filterBlockedTags(this.catalog.list(), currentSettings.blockedTags),
+      blockedTags: currentSettings.blockedTags,
       additionalInstructions: currentSettings.additionalInstructions,
     };
     if (request.claimAutomaticAttempt !== undefined && !request.claimAutomaticAttempt(initial.snapshot.bodyIdentity)) {
@@ -53,7 +54,7 @@ export class TaggingPipeline {
     const providerResult = await this.provider.generate(providerInput, currentSettings.apiKey);
     if (!this.current(request.file.path, generation)) return this.superseded(mode);
     if (providerResult.type === 'failure') return { type: 'failure', code: providerResult.code, mode };
-    const generated = validateGeneratedResponse(providerResult.payload);
+    const generated = validateGeneratedResponse(providerResult.payload, providerInput.blockedTags);
     if (generated.type === 'invalid') return this.failure('invalid-output', mode);
     const fresh = await this.notes.read(request.file);
     if (!this.current(request.file.path, generation)) return this.superseded(mode);

@@ -9,6 +9,7 @@ const input: ProviderInput = {
   existingTags: ['assigned'],
   starterTags: ['home'],
   vaultTags: ['work'],
+  blockedTags: ['note'],
   additionalInstructions: '',
 };
 
@@ -45,9 +46,9 @@ describe('OpenAI provider', () => {
     });
     const body = JSON.parse(typeof request.body === 'string' ? request.body : '{}') as { model: string; reasoning: { effort: string }; store: boolean; instructions: string; input: string; text: { format: { strict: boolean } } };
     expect(body).toMatchObject({ model: 'gpt-5.6-luna', reasoning: { effort: 'low' }, store: false, instructions: OPENAI_INSTRUCTIONS });
-    expect(JSON.parse(body.input)).toEqual({ title: input.title, body: input.body, existing_tags: ['assigned'], starter_tags: ['home'], vault_tags: ['work'] });
+    expect(JSON.parse(body.input)).toEqual({ title: input.title, body: input.body, existing_tags: ['assigned'], starter_tags: ['home'], vault_tags: ['work'], blocked_tags: ['note'] });
     expect(body.text.format.strict).toBe(true);
-    for (const phrase of ['one to three', 'current vault tags', 'starter tags', 'lowercase singular', 'never formatting or writing style']) {
+    for (const phrase of ['one to three', 'current vault tags', 'starter tags', 'lowercase singular', 'blocked_tags', 'never formatting or writing style']) {
       expect(OPENAI_INSTRUCTIONS).toContain(phrase);
     }
   });

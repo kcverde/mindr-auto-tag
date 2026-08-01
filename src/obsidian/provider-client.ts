@@ -9,7 +9,7 @@ export const OPENAI_INSTRUCTIONS = [
   'Create a new tag only when neither vocabulary adequately describes the subject.',
   'Use concise lowercase singular terms.',
   'Avoid duplicates, including tags that differ only by capitalization.',
-  'Never return generic tags: note, document, misc, or other.',
+  'Never return a tag listed in blocked_tags.',
   'Describe subject matter, never formatting or writing style.',
 ].join(' ');
 
@@ -48,6 +48,7 @@ export function buildOpenAiRequest(input: ProviderInput, apiKey: string): Reques
         existing_tags: input.existingTags,
         starter_tags: input.starterTags,
         vault_tags: input.vaultTags,
+        blocked_tags: input.blockedTags,
       }),
       text: {
         format: {

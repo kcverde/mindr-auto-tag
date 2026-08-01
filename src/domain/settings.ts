@@ -1,9 +1,11 @@
-import { DEFAULT_EXCLUDED_FOLDERS, MAX_ADDITIONAL_INSTRUCTIONS_CHARS, STARTER_TAGS } from '../constants';
+import { DEFAULT_BLOCKED_TAGS, DEFAULT_EXCLUDED_FOLDERS, MAX_ADDITIONAL_INSTRUCTIONS_CHARS, STARTER_TAGS } from '../constants';
+import { normalizeBlockedTags } from './tag-policy';
 
 export interface MindrSettings {
   readonly apiKey: string;
   readonly automaticTagging: boolean;
   readonly starterTags: readonly string[];
+  readonly blockedTags: readonly string[];
   readonly additionalInstructions: string;
   readonly excludedFolders: readonly string[];
 }
@@ -12,6 +14,7 @@ export const DEFAULT_SETTINGS: MindrSettings = {
   apiKey: '',
   automaticTagging: true,
   starterTags: [...STARTER_TAGS],
+  blockedTags: [...DEFAULT_BLOCKED_TAGS],
   additionalInstructions: '',
   excludedFolders: [...DEFAULT_EXCLUDED_FOLDERS],
 };
@@ -59,11 +62,13 @@ export function sanitizeSettings(data: unknown): MindrSettings {
   if (typeof data !== 'object' || data === null) return DEFAULT_SETTINGS;
   const record = data as Record<string, unknown>;
   const starter = strings(record.starterTags);
+  const blocked = strings(record.blockedTags);
   const excluded = strings(record.excludedFolders);
   return {
     apiKey: typeof record.apiKey === 'string' ? record.apiKey.trim() : '',
     automaticTagging: typeof record.automaticTagging === 'boolean' ? record.automaticTagging : true,
     starterTags: starter === undefined ? [...STARTER_TAGS] : parseListSetting(starter.join(',')),
+    blockedTags: blocked === undefined ? [...DEFAULT_BLOCKED_TAGS] : normalizeBlockedTags(blocked),
     additionalInstructions: sanitizeAdditionalInstructions(record.additionalInstructions),
     excludedFolders: normalizeExcludedFolders(excluded ?? DEFAULT_EXCLUDED_FOLDERS),
   };

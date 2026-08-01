@@ -86,6 +86,7 @@ describe('plugin composition', () => {
       'API key',
       'Automatic tagging',
       'Starter tags',
+      'Blocked tags',
       'Additional instructions',
       'Excluded folders',
     ]);
