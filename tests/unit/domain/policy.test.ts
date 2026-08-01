@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SUBMITTED_BODY_CHARS } from '../../../src/constants';
+import { MAX_ADDITIONAL_INSTRUCTIONS_CHARS, MAX_SUBMITTED_BODY_CHARS } from '../../../src/constants';
 import type { NoteSnapshot } from '../../../src/domain/models';
 import { automaticEligibility, manualEligibility, truncateBody } from '../../../src/domain/note-policy';
-import { DEFAULT_SETTINGS, normalizeExcludedFolders, pathIsExcluded, sanitizeSettings } from '../../../src/domain/settings';
+import { DEFAULT_SETTINGS, normalizeExcludedFolders, pathIsExcluded, sanitizeAdditionalInstructions, sanitizeSettings } from '../../../src/domain/settings';
 import { decodeTagProperty, planTagMerge, validateGeneratedResponse } from '../../../src/domain/tag-policy';
 
 function note(change: Partial<NoteSnapshot> = {}): NoteSnapshot {
@@ -36,6 +36,16 @@ describe('domain policy', () => {
 
     const split = `${'x'.repeat(MAX_SUBMITTED_BODY_CHARS - 1)}😀tail`;
     expect(truncateBody(split)).toBe('x'.repeat(MAX_SUBMITTED_BODY_CHARS - 1));
+  });
+
+  it('sanitizes optional provider-bound instructions without splitting surrogate pairs', () => {
+    expect(sanitizeAdditionalInstructions(undefined)).toBe('');
+    expect(sanitizeAdditionalInstructions('  \n  ')).toBe('');
+    expect(sanitizeAdditionalInstructions('  Prefer project tags.  ')).toBe('Prefer project tags.');
+    expect(sanitizeAdditionalInstructions('x'.repeat(MAX_ADDITIONAL_INSTRUCTIONS_CHARS))).toHaveLength(MAX_ADDITIONAL_INSTRUCTIONS_CHARS);
+    expect(sanitizeAdditionalInstructions(`${'x'.repeat(MAX_ADDITIONAL_INSTRUCTIONS_CHARS - 1)}😀tail`)).toBe('x'.repeat(MAX_ADDITIONAL_INSTRUCTIONS_CHARS - 1));
+    expect(sanitizeAdditionalInstructions(`${'x'.repeat(MAX_ADDITIONAL_INSTRUCTIONS_CHARS - 2)}😀tail`)).toBe(`${'x'.repeat(MAX_ADDITIONAL_INSTRUCTIONS_CHARS - 2)}😀`);
+    expect(sanitizeSettings({ additionalInstructions: '  Focus on projects.  ' }).additionalInstructions).toBe('Focus on projects.');
   });
 
   it('accepts safe tags and rejects representative unsafe output', () => {

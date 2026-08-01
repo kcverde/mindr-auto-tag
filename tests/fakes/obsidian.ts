@@ -55,9 +55,11 @@ export class PluginSettingTab {
 class TextComponent {
   attrs: Record<string, string> = {};
   inputEl = { setAttr: (name: string, value: string): void => { this.attrs[name] = value; } };
+  private change?: (value: string) => void | Promise<void>;
   setValue(_value: string): this { return this; }
   setPlaceholder(_value: string): this { return this; }
-  onChange(_callback: (value: string) => void | Promise<void>): this { return this; }
+  onChange(callback: (value: string) => void | Promise<void>): this { this.change = callback; return this; }
+  trigger(value: string): void | Promise<void> { return this.change?.(value); }
 }
 class ToggleComponent {
   setValue(_value: boolean): this { return this; }

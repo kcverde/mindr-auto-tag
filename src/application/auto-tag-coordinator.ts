@@ -87,8 +87,10 @@ export class AutoTagCoordinator {
 
   settingsChanged(): void {
     for (const state of this.states.values()) {
-      this.clearTimer(state);
+      state.eventGeneration += 1;
+      state.manualOwner = undefined;
       state.manualRevision = undefined;
+      this.clearTimer(state);
       this.pipeline.invalidate(state.file);
     }
   }
@@ -165,14 +167,14 @@ export class AutoTagCoordinator {
     const expectedBody = snapshot.bodyIdentity;
     state.timer = this.scheduler.set(AUTO_TAG_DELAY_MS, () => {
       state.timer = undefined;
-      void this.dispatch(state, expectedRevision, expectedBody);
+      void this.dispatch(state, eventGeneration, expectedRevision, expectedBody);
     });
   }
 
-  private async dispatch(state: FileState, expectedRevision: string, expectedBody: string): Promise<void> {
-    if (!this.loaded || this.states.get(state.file.path) !== state) return;
+  private async dispatch(state: FileState, eventGeneration: number, expectedRevision: string, expectedBody: string): Promise<void> {
+    if (!this.loaded || state.eventGeneration !== eventGeneration || this.states.get(state.file.path) !== state) return;
     const read = await this.notes.read(state.file);
-    if (!this.loaded || this.states.get(state.file.path) !== state) return;
+    if (!this.loaded || state.eventGeneration !== eventGeneration || this.states.get(state.file.path) !== state) return;
     if (read.type !== 'ok') {
       this.resetObservation(state);
       return;

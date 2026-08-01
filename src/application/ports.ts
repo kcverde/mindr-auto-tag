@@ -17,6 +17,7 @@ export interface ProviderInput {
   readonly existingTags: readonly string[];
   readonly starterTags: readonly string[];
   readonly vaultTags: readonly string[];
+  readonly additionalInstructions: string;
 }
 
 export interface TagProvider {

@@ -100,6 +100,57 @@ describe('automatic coordinator', () => {
     expect(context.provider.generate).toHaveBeenCalledTimes(2);
   });
 
+  it('supersedes in-flight automatic work when additional instructions change', async () => {
+    let resolve!: (result: ProviderResult) => void;
+    const context = setup(() => new Promise((done) => { resolve = done; }));
+    context.settingsValue.additionalInstructions = 'Prefer project tags.';
+    context.coordinator.observe(file, 'editor');
+    await flush();
+    await vi.advanceTimersByTimeAsync(3_000);
+    await vi.waitFor(() => expect(context.provider.generate).toHaveBeenCalledWith(
+      expect.objectContaining({ additionalInstructions: 'Prefer project tags.' }),
+      'key',
+    ));
+
+    context.settingsValue.additionalInstructions = 'Prefer topic tags.';
+    context.coordinator.settingsChanged();
+    resolve({ type: 'success', payload: { tags: ['old'] } });
+    await flush();
+    expect(context.writer.merge).not.toHaveBeenCalled();
+  });
+
+  it('supersedes automatic and manual work that is still waiting on a read', async () => {
+    const observation = setup();
+    let resolveObservation!: (read: ReadResult) => void;
+    observation.notes.read.mockImplementationOnce(() => new Promise((resolve) => { resolveObservation = resolve; }));
+    observation.coordinator.observe(file, 'editor');
+    observation.coordinator.settingsChanged();
+    resolveObservation({ type: 'ok', snapshot: snap() });
+    await flush();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(observation.provider.generate).not.toHaveBeenCalled();
+
+    const dispatch = setup();
+    dispatch.coordinator.observe(file, 'editor');
+    await flush();
+    let resolveDispatch!: (read: ReadResult) => void;
+    dispatch.notes.read.mockImplementationOnce(() => new Promise((resolve) => { resolveDispatch = resolve; }));
+    await vi.advanceTimersByTimeAsync(3_000);
+    dispatch.coordinator.settingsChanged();
+    resolveDispatch({ type: 'ok', snapshot: snap() });
+    await flush();
+    expect(dispatch.provider.generate).not.toHaveBeenCalled();
+
+    const manual = setup();
+    let resolveManual!: (read: ReadResult) => void;
+    manual.notes.read.mockImplementationOnce(() => new Promise((resolve) => { resolveManual = resolve; }));
+    const pendingManual = manual.coordinator.manualStarted(file);
+    manual.coordinator.settingsChanged();
+    resolveManual({ type: 'ok', snapshot: snap() });
+    await expect(pendingManual).resolves.toBeUndefined();
+    expect(manual.provider.generate).not.toHaveBeenCalled();
+  });
+
   it('cancels pending work for manual start, settings changes, rename, delete, and unload', async () => {
     const context = setup();
     context.coordinator.observe(file, 'editor');

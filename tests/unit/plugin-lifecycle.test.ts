@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Notice, TFile, setRequestHandler } from '../fakes/obsidian';
+import { Notice, Setting, TFile, setRequestHandler } from '../fakes/obsidian';
 
 interface RegisteredCommand {
   readonly id: string;
@@ -60,6 +60,7 @@ function fakeApp() {
 describe('plugin composition', () => {
   beforeEach(() => {
     Notice.messages = [];
+    Setting.instances = [];
     vi.spyOn(console, 'debug').mockImplementation(() => undefined);
     setRequestHandler(async () => ({ status: 500, text: '' }));
   });
@@ -80,7 +81,32 @@ describe('plugin composition', () => {
     expect(plugin.commands).toHaveLength(1);
     expect(plugin.commands[0]).toMatchObject({ id: 'tag-current-note', name: 'Tag current note' });
     expect(plugin.settingTabs).toHaveLength(1);
+    (plugin.settingTabs[0] as { display(): void }).display();
+    expect(Setting.instances.map((setting) => setting.name)).toEqual([
+      'API key',
+      'Automatic tagging',
+      'Starter tags',
+      'Additional instructions',
+      'Excluded folders',
+    ]);
     expect(plugin.events).toHaveLength(5);
+
+    let finishSave: (() => void) | undefined;
+    const saveData = vi.spyOn(plugin as unknown as { saveData(data: unknown): Promise<void> }, 'saveData').mockImplementation(() => new Promise((resolve) => { finishSave = resolve; }));
+    const coordinator = (plugin as unknown as { coordinator: { settingsChanged(): void } }).coordinator;
+    const settingsChanged = vi.spyOn(coordinator, 'settingsChanged');
+    const instructions = Setting.instances.find((setting) => setting.name === 'Additional instructions');
+    const pendingSave = (instructions?.component as unknown as { trigger(value: string): void | Promise<void> }).trigger('Prefer project tags.');
+    expect(settingsChanged).toHaveBeenCalledOnce();
+    await flush();
+    expect(finishSave).toBeTypeOf('function');
+    finishSave?.();
+    await pendingSave;
+
+    saveData.mockRejectedValueOnce(new Error('save failed'));
+    const rejectedSave = (instructions?.component as unknown as { trigger(value: string): void | Promise<void> }).trigger('Prefer topic tags.');
+    expect(settingsChanged).toHaveBeenCalledTimes(2);
+    await expect(rejectedSave).rejects.toThrow('save failed');
 
     app.metadataCache.listeners.changed?.[0]?.(new TFile('existing.md'), 'x'.repeat(50), { tags: [] });
     await vi.advanceTimersByTimeAsync(10_000);

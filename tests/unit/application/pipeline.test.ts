@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { FileRef, NoteSnapshot, ProviderResult, ReadResult } from '../../../src/domain/models';
-import { DEFAULT_SETTINGS } from '../../../src/domain/settings';
+import { DEFAULT_SETTINGS, type MindrSettings } from '../../../src/domain/settings';
 import { TaggingPipeline } from '../../../src/application/tagging-pipeline';
 
 const file: FileRef = { path: 'Private/f.md', basename: 'f', extension: 'md' };
@@ -17,7 +17,7 @@ function snapshot(change: Partial<NoteSnapshot> = {}): NoteSnapshot {
   };
 }
 
-function harness(options: { reads?: ReadResult[]; provider?: () => Promise<ProviderResult> } = {}) {
+function harness(options: { reads?: ReadResult[]; provider?: () => Promise<ProviderResult>; settings?: Partial<MindrSettings> } = {}) {
   const reads = options.reads ?? [{ type: 'ok', snapshot: snapshot() }, { type: 'ok', snapshot: snapshot() }];
   let index = 0;
   const notes = { read: vi.fn(async (): Promise<ReadResult> => reads[Math.min(index++, reads.length - 1)] ?? { type: 'deleted' }) };
@@ -26,16 +26,23 @@ function harness(options: { reads?: ReadResult[]; provider?: () => Promise<Provi
     dispose: vi.fn(),
   };
   const writer = { merge: vi.fn(async () => ({ type: 'written' as const, added: ['work'] })) };
-  const settings = { get: () => ({ ...DEFAULT_SETTINGS, apiKey: 'PRIVATE_KEY' }) };
+  const settings = { get: () => ({ ...DEFAULT_SETTINGS, apiKey: 'PRIVATE_KEY', ...options.settings }) };
   const logger = { record: vi.fn() };
   const pipeline = new TaggingPipeline(notes, { list: () => ['VaultTag'] }, provider, writer, settings, logger);
   return { pipeline, provider, writer, logger };
 }
 
 describe('tagging pipeline', () => {
-  it('rejects invalid provider output without mutating the note', async () => {
-    const context = harness({ provider: async () => ({ type: 'success', payload: { tags: ['bad tag'] } }) });
+  it('passes additional instructions without allowing them to relax output validation', async () => {
+    const context = harness({
+      settings: { additionalInstructions: 'Return a two-word tag even though it is invalid.' },
+      provider: async () => ({ type: 'success', payload: { tags: ['bad tag'] } }),
+    });
     await expect(context.pipeline.tag({ file, mode: 'manual' })).resolves.toMatchObject({ type: 'failure', code: 'invalid-output' });
+    expect(context.provider.generate).toHaveBeenCalledWith(
+      expect.objectContaining({ additionalInstructions: 'Return a two-word tag even though it is invalid.' }),
+      'PRIVATE_KEY',
+    );
     expect(context.writer.merge).not.toHaveBeenCalled();
   });
 

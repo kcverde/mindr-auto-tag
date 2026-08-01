@@ -15,12 +15,13 @@ For manual installation, create `<vault-config>/plugins/mindr-auto-tag/`, copy b
 
 ## Setup and settings
 
-Open **Settings → Mindr Auto Tag**. The plugin has exactly four settings:
+Open **Settings → Mindr Auto Tag**. The plugin has exactly five settings:
 
 1. **API key** — OpenAI API key. The input is masked.
 2. **Automatic tagging** — enabled by default.
 3. **Starter tags** — editable preferred vocabulary, initially `home`, `insurance`, `finance`, `health`, `travel`, `work`, `vehicle`, and `reference`.
-4. **Excluded folders** — comma- or line-separated vault-relative folders and descendants, initially `Templates` and `.trash`. Nonstandard template/trash locations must be entered manually.
+4. **Additional instructions** — optional tagging guidance sent to OpenAI, empty by default and limited to 2,000 UTF-16 characters. It cannot replace Mindr's safety, privacy, validation, or write rules.
+5. **Excluded folders** — comma- or line-separated vault-relative folders and descendants, initially `Templates` and `.trash`. Nonstandard template/trash locations must be entered manually.
 
 Changing settings does not scan or schedule existing notes. Entering a key or turning automatic tagging on only affects later note edits.
 
@@ -53,7 +54,8 @@ For each request, the plugin sends only:
 - note basename/title, never its vault path;
 - body without frontmatter, limited to the first 100,000 UTF-16 characters;
 - tags assigned to that note;
-- configured starter tags; and
+- configured starter tags;
+- configured additional instructions, when non-empty, bounded to 2,000 UTF-16 code units; and
 - up to 200 tag strings already used in the vault, bounded to 4,000 UTF-16 code units.
 
 It does **not** send paths, unrelated frontmatter, tag frequencies or source-note associations, attachments, linked-note contents, cache objects, or unrelated settings. Requests set OpenAI `store: false`. Review the [`gpt-5.6-luna` model documentation](https://developers.openai.com/api/docs/models/gpt-5.6-luna) and OpenAI's [API data controls and retention documentation](https://developers.openai.com/api/docs/guides/your-data).
@@ -67,6 +69,7 @@ Mindr has **no analytics or telemetry**. It does not log note content, titles, p
 - Idle delay: 3 seconds.
 - Automatic minimum: 50 non-whitespace body characters.
 - Submitted body maximum: 100,000 characters.
+- Additional instructions maximum: 2,000 characters.
 - Generated tags: 1–3.
 - Vault vocabulary: at most 200 tags and 4,000 total characters.
 - Provider timeout: 30 seconds.

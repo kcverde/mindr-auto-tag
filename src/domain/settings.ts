@@ -1,9 +1,10 @@
-import { DEFAULT_EXCLUDED_FOLDERS, STARTER_TAGS } from '../constants';
+import { DEFAULT_EXCLUDED_FOLDERS, MAX_ADDITIONAL_INSTRUCTIONS_CHARS, STARTER_TAGS } from '../constants';
 
 export interface MindrSettings {
   readonly apiKey: string;
   readonly automaticTagging: boolean;
   readonly starterTags: readonly string[];
+  readonly additionalInstructions: string;
   readonly excludedFolders: readonly string[];
 }
 
@@ -11,6 +12,7 @@ export const DEFAULT_SETTINGS: MindrSettings = {
   apiKey: '',
   automaticTagging: true,
   starterTags: [...STARTER_TAGS],
+  additionalInstructions: '',
   excludedFolders: [...DEFAULT_EXCLUDED_FOLDERS],
 };
 
@@ -43,6 +45,16 @@ export function parseListSetting(value: string): readonly string[] {
   return value.split(/[,\n]/u).map((item) => item.trim()).filter(Boolean);
 }
 
+export function sanitizeAdditionalInstructions(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (trimmed.length <= MAX_ADDITIONAL_INSTRUCTIONS_CHARS) return trimmed;
+  let end = MAX_ADDITIONAL_INSTRUCTIONS_CHARS;
+  const last = trimmed.charCodeAt(end - 1);
+  if (last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return trimmed.slice(0, end).trimEnd();
+}
+
 export function sanitizeSettings(data: unknown): MindrSettings {
   if (typeof data !== 'object' || data === null) return DEFAULT_SETTINGS;
   const record = data as Record<string, unknown>;
@@ -52,6 +64,7 @@ export function sanitizeSettings(data: unknown): MindrSettings {
     apiKey: typeof record.apiKey === 'string' ? record.apiKey.trim() : '',
     automaticTagging: typeof record.automaticTagging === 'boolean' ? record.automaticTagging : true,
     starterTags: starter === undefined ? [...STARTER_TAGS] : parseListSetting(starter.join(',')),
+    additionalInstructions: sanitizeAdditionalInstructions(record.additionalInstructions),
     excludedFolders: normalizeExcludedFolders(excluded ?? DEFAULT_EXCLUDED_FOLDERS),
   };
 }

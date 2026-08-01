@@ -45,6 +45,7 @@ export class TaggingPipeline {
       existingTags: initial.snapshot.assignedTags,
       starterTags: currentSettings.starterTags,
       vaultTags: this.catalog.list(),
+      additionalInstructions: currentSettings.additionalInstructions,
     };
     if (request.claimAutomaticAttempt !== undefined && !request.claimAutomaticAttempt(initial.snapshot.bodyIdentity)) {
       return this.failure('stale', mode);
